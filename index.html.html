@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>退休理財試算工具</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: #f4f7f9; display: flex; justify-content: center; padding: 20px; }
+        .card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); width: 100%; max-width: 500px; }
+        h2 { color: #2c3e50; text-align: center; margin-bottom: 25px; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; color: #555; font-weight: bold; }
+        input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; font-size: 16px; }
+        .result-box { margin-top: 25px; padding: 20px; background: #e8f4fd; border-radius: 8px; border-left: 5px solid #3498db; }
+        .result-item { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 18px; }
+        .value { font-weight: bold; color: #2980b9; }
+        .highlight { color: #e74c3c; font-weight: bold; }
+        hr { border: 0; border-top: 1px solid #bdc3c7; margin: 15px 0; }
+        .footer { font-size: 12px; color: #999; margin-top: 20px; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>退休理財試算</h2>
+    
+    <div class="input-group">
+        <label>目前年紀 (歲)</label>
+        <input type="number" id="currentAge" value="34" oninput="calculate()">
+    </div>
+    
+    <div class="input-group">
+        <label>預計退休年齡 (歲)</label>
+        <input type="number" id="retireAge" value="65" oninput="calculate()">
+    </div>
+
+    <div class="input-group">
+        <label>預計退休後現金流 (元/月)</label>
+        <input type="number" id="targetMonthly" value="50000" oninput="calculate()">
+    </div>
+
+    <div class="input-group">
+        <label>初始資金 (萬元)</label>
+        <input type="number" id="initialCapital" value="100" oninput="calculate()">
+    </div>
+
+    <div class="input-group">
+        <label>每月投資金額 (元)</label>
+        <input type="number" id="monthlyInvest" value="20000" oninput="calculate()">
+    </div>
+
+    <div class="input-group">
+        <label>預期年化報酬率 (%)</label>
+        <input type="number" id="annualRate" value="6" step="0.1" oninput="calculate()">
+    </div>
+
+    <div class="result-box">
+        <div class="result-item">
+            <span>投資總年數：</span>
+            <span class="value" id="yearsText">31 年</span>
+        </div>
+        <div class="result-item">
+            <span>累積投入本金：</span>
+            <span class="value" id="totalInvested">0 萬元</span>
+        </div>
+        <div class="result-item">
+            <span>屆時資產總額：</span>
+            <span class="value" id="totalWealth">0 萬元</span>
+        </div>
+        <hr>
+        <div class="result-item">
+            <span>預估月現金流：</span>
+            <span class="value highlight" id="estMonthly">0 元</span>
+        </div>
+        <p id="statusMsg" style="font-size: 14px; text-align: center; font-weight: 500;"></p>
+    </div>
+
+    <div class="footer">本試算採用複利公式，未扣除通膨與稅務支出，希望對你有幫助，歡迎追蹤我IG唷。</div>
+</div>
+
+<script>
+function calculate() {
+    const age = parseFloat(document.getElementById('currentAge').value);
+    const retireAge = parseFloat(document.getElementById('retireAge').value);
+    const initial = parseFloat(document.getElementById('initialCapital').value) * 10000;
+    const monthly = parseFloat(document.getElementById('monthlyInvest').value);
+    const rate = parseFloat(document.getElementById('annualRate').value) / 100;
+    const target = parseFloat(document.getElementById('targetMonthly').value);
+
+    const years = retireAge - age;
+    if (years <= 0) {
+        document.getElementById('yearsText').innerText = "已退休";
+        document.getElementById('totalInvested').innerText = "0 萬元";
+        document.getElementById('totalWealth').innerText = "0 萬元";
+        document.getElementById('estMonthly').innerText = "0 元";
+        return;
+    }
+    document.getElementById('yearsText').innerText = years + " 年";
+
+    const r_month = rate / 12;
+    const months = years * 12;
+
+    // 1. 計算累積投入本金 (初始資金 + 每月投入金額 * 總月數)
+    const investedAmount = initial + (monthly * months);
+    document.getElementById('totalInvested').innerText = Math.round(investedAmount / 10000).toLocaleString() + " 萬元";
+
+    // 2. 複利終值公式
+    let fv_initial = initial * Math.pow(1 + r_month, months);
+    let fv_monthly = (monthly === 0) ? 0 : monthly * (Math.pow(1 + r_month, months) - 1) / r_month;
+    let total = fv_initial + fv_monthly;
+
+    // 3. 計算退休後月領 (假設退休後維持同樣利率，僅領利息)
+    let monthlyIncome = total * r_month;
+
+    document.getElementById('totalWealth').innerText = Math.round(total / 10000).toLocaleString() + " 萬元";
+    document.getElementById('estMonthly').innerText = Math.round(monthlyIncome).toLocaleString() + " 元";
+
+    const status = document.getElementById('statusMsg');
+    if (monthlyIncome >= target) {
+        status.innerText = "🎉 恭喜！屆時月現金流達成你的退休目標。";
+        status.style.color = "#27ae60";
+    } else {
+        status.innerText = "⚠️ 距離目標還差 " + Math.round(target - monthlyIncome).toLocaleString() + " 元，建議增加月投或設法提高利率報酬。";
+        status.style.color = "#e67e22";
+    }
+}
+
+// 初始執行一次
+calculate();
+</script>
+
+</body>
+</html>
